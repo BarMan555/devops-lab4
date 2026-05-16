@@ -1,0 +1,56 @@
+---
+- name: Deploy lab4-service
+  hosts: lab4
+  become: yes
+  tasks:
+    - name: Создание каталога /opt/lab4-service/html
+      file:
+        path: /opt/lab4-service/html
+        state: directory
+        owner: www-data
+        mode: '0755'
+
+    - name: Копирование index.html
+      copy:
+        src: index.html
+        dest: /opt/lab4-service/html/index.html
+        mode: '0644'
+
+    - name: Копирование service.sh
+      copy:
+        src: service.sh
+        dest: /opt/lab4-service/service.sh
+        mode: '0755'
+
+    - name: Копирование healthcheck
+      copy:
+        src: lab4-healthcheck.sh
+        dest: /usr/local/bin/lab4-healthcheck.sh
+        mode: '0755'
+
+    - name: Копирование systemd юнита
+      copy:
+        src: lab4-service.service
+        dest: /etc/systemd/system/lab4-service.service
+      notify: Reload systemd
+
+    - name: Запуск сервиса
+      systemd:
+        name: lab4-service
+        enabled: yes
+        state: started
+
+    - name: Healthcheck через Ansible
+      uri:
+        url: http://127.0.0.1:8000/
+        return_content: yes
+        status_code: 200
+      register: result
+
+    - debug:
+        msg: "Статус проверки: {{ result.status }}"
+
+  handlers:
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes
