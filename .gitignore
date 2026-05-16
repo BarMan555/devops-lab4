@@ -1,0 +1,5 @@
+inventory.ini
+*.pem
+*.id_rsa
+.DS_Store
+
